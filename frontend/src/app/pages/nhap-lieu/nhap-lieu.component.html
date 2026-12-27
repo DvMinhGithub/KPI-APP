@@ -1,0 +1,600 @@
+<div class="page flex flex-col gap-[18px] animate-[fade-up_320ms_ease_backwards] max-sm:gap-4">
+  <header class="flex flex-wrap items-end justify-between gap-6 max-sm:flex-col max-sm:items-stretch max-sm:gap-4">
+    <div>
+      <span class="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-accent uppercase">
+        <span class="h-0.5 w-[18px] rounded-[2px] bg-current opacity-55"></span>
+        Nhật ký hằng ngày
+      </span>
+      <h1 class="mt-2.5 text-[clamp(28px,2.7vw,38px)] leading-[1.12] font-bold tracking-[-0.035em] text-ink max-sm:text-[27px]">
+        Nhập <span class="text-accent">liệu</span>
+      </h1>
+      <p class="mt-2.5 max-w-[620px] text-sm leading-[1.65] text-muted max-sm:text-[13.5px]">
+        Ghi lại từng chuyến đi, phí gửi xe và thời gian tăng ca. Mọi số liệu sẽ tự động điền vào bảng thống kê.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5 max-sm:w-full max-sm:flex-nowrap">
+      <a
+        class="inline-flex h-11 items-center justify-center gap-2 rounded-[13px] border border-line-strong bg-surface px-[18px] text-[13.5px] leading-none font-semibold whitespace-nowrap text-ink shadow-[0_1px_2px_rgba(15,35,28,0.04)] transition duration-150 hover:border-[#bccbc0] hover:bg-surface-soft max-sm:flex-1 max-sm:px-3"
+        [routerLink]="['/nhap-kpi']"
+        [queryParams]="{ date: selectedDate() }"
+      >
+        <app-icon name="clipboard" [size]="17" />
+        Nhập KPI ngày này
+      </a>
+    </div>
+  </header>
+
+  <!-- Chọn ngày & tổng quan ngày -->
+  <section
+    class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3.5 rounded-card border border-line bg-surface px-4 py-[13px] shadow-card max-sm:gap-3 max-sm:p-3"
+    aria-label="Chọn ngày và tổng quan trong ngày"
+  >
+    <div class="flex flex-wrap items-center gap-2 max-sm:w-full">
+      <button
+        type="button"
+        class="inline-flex size-[42px] flex-none items-center justify-center rounded-[13px] border border-line bg-surface text-ink-2 transition duration-150 hover:enabled:border-line-strong hover:enabled:bg-surface-soft hover:enabled:text-ink active:enabled:scale-95 disabled:cursor-not-allowed disabled:opacity-40 max-sm:size-[38px] max-sm:rounded-xl"
+        (click)="previousDay()"
+        [disabled]="interactionLocked()"
+        aria-label="Ngày trước"
+        title="Ngày trước"
+      >
+        <app-icon name="chevron-left" [size]="19" />
+      </button>
+
+      <label
+        class="inline-flex h-[42px] cursor-pointer items-center gap-2 rounded-[13px] border border-transparent bg-surface-soft pr-2.5 pl-[13px] text-accent-strong transition duration-150 hover:bg-[#eef3ed] focus-within:border-accent focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(22,132,95,0.12)] max-sm:min-w-0 max-sm:flex-1"
+      >
+        <app-icon name="calendar" [size]="18" />
+        <input
+          class="w-[132px] cursor-pointer border-0 bg-transparent p-0 text-[13.5px] font-semibold text-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 max-sm:w-full max-sm:min-w-0 max-sm:flex-1"
+          type="date"
+          [value]="selectedDate()"
+          (change)="onDateInput($event)"
+          [disabled]="interactionLocked()"
+          aria-label="Chọn ngày"
+        />
+      </label>
+
+      <button
+        type="button"
+        class="inline-flex size-[42px] flex-none items-center justify-center rounded-[13px] border border-line bg-surface text-ink-2 transition duration-150 hover:enabled:border-line-strong hover:enabled:bg-surface-soft hover:enabled:text-ink active:enabled:scale-95 disabled:cursor-not-allowed disabled:opacity-40 max-sm:size-[38px] max-sm:rounded-xl"
+        (click)="nextDay()"
+        [disabled]="interactionLocked()"
+        aria-label="Ngày sau"
+        title="Ngày sau"
+      >
+        <app-icon name="chevron-right" [size]="19" />
+      </button>
+
+      <span class="pl-1 text-[13px] font-semibold whitespace-nowrap text-ink-2 max-sm:ml-0.5">{{ weekdayLong(selectedDate()) }}</span>
+      @if (isToday()) {
+        <span class="inline-flex h-7 items-center gap-1.5 rounded-full bg-lime px-[11px] text-[11px] font-bold whitespace-nowrap text-pine-950">
+          <span class="size-1.5 rounded-full bg-pine-900"></span>Hôm nay
+        </span>
+      } @else {
+        <button
+          type="button"
+          class="today-btn inline-flex h-[34px] items-center justify-center gap-2 rounded-[10px] bg-transparent px-[11px] text-[12.5px] leading-none font-semibold whitespace-nowrap text-ink-2 transition duration-150 hover:enabled:bg-ink/6 hover:enabled:text-ink disabled:cursor-not-allowed disabled:opacity-45"
+          (click)="goToday()"
+          [disabled]="interactionLocked()"
+        >
+          <app-icon name="rotate-ccw" [size]="14" />
+          Hôm nay
+        </button>
+      }
+    </div>
+
+    <div
+      class="day-totals flex flex-wrap items-center gap-[22px] transition-opacity duration-150 [&:has(>div+div)]:gap-0 max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:gap-0 max-sm:border-t max-sm:border-dashed max-sm:border-line max-sm:pt-3"
+      [class.opacity-40]="loadingDay()"
+    >
+      <div class="day-total flex min-w-0 items-center gap-2.5 [&:not(:first-child)]:border-l [&:not(:first-child)]:border-line [&:not(:first-child)]:pl-[22px] max-sm:gap-[7px] max-sm:px-2 max-sm:[&:first-child]:pl-0 max-sm:[&:not(:first-child)]:pl-[9px] max-[400px]:px-1.5 max-[400px]:[&:not(:first-child)]:pl-[7px]">
+        <span class="inline-flex size-[34px] flex-none items-center justify-center rounded-[11px] bg-blue-soft text-blue max-sm:size-7 max-sm:rounded-[9px] max-[400px]:hidden">
+          <app-icon name="map-pin" [size]="17" />
+        </span>
+        <span class="flex flex-col gap-px leading-[1.25] whitespace-nowrap">
+          <small class="text-[9.5px] font-semibold tracking-[0.055em] text-muted uppercase max-sm:text-[8px] max-sm:tracking-[0.035em]">Tổng KM</small>
+          <strong class="text-[14.5px] font-bold tracking-[-0.02em] text-ink max-sm:text-[12.5px]">
+            {{ formatDecimal(totalKm()) }} <em class="text-[10.5px] font-medium tracking-normal text-muted not-italic max-sm:text-[9.5px]">km</em>
+          </strong>
+        </span>
+      </div>
+      <div class="day-total flex min-w-0 items-center gap-2.5 [&:not(:first-child)]:border-l [&:not(:first-child)]:border-line [&:not(:first-child)]:pl-[22px] max-sm:gap-[7px] max-sm:px-2 max-sm:[&:not(:first-child)]:pl-[9px] max-[400px]:px-1.5 max-[400px]:[&:not(:first-child)]:pl-[7px]">
+        <span class="inline-flex size-[34px] flex-none items-center justify-center rounded-[11px] bg-amber-soft text-amber max-sm:size-7 max-sm:rounded-[9px] max-[400px]:hidden">
+          <app-icon name="receipt" [size]="17" />
+        </span>
+        <span class="flex flex-col gap-px leading-[1.25] whitespace-nowrap">
+          <small class="text-[9.5px] font-semibold tracking-[0.055em] text-muted uppercase max-sm:text-[8px] max-sm:tracking-[0.035em]">Tổng phụ phí</small>
+          <strong class="text-[14.5px] font-bold tracking-[-0.02em] text-ink max-sm:text-[12.5px]">
+            {{ formatNumber(totalFee()) }} <em class="text-[10.5px] font-medium tracking-normal text-muted not-italic max-sm:text-[9.5px]">đ</em>
+          </strong>
+        </span>
+      </div>
+      <div class="day-total flex min-w-0 items-center gap-2.5 [&:not(:first-child)]:border-l [&:not(:first-child)]:border-line [&:not(:first-child)]:pl-[22px] max-sm:gap-[7px] max-sm:px-2 max-sm:[&:not(:first-child)]:pl-[9px] max-[400px]:px-1.5 max-[400px]:[&:not(:first-child)]:pl-[7px]">
+        <span class="inline-flex size-[34px] flex-none items-center justify-center rounded-[11px] bg-violet-soft text-violet max-sm:size-7 max-sm:rounded-[9px] max-[400px]:hidden">
+          <app-icon name="clock" [size]="17" />
+        </span>
+        <span class="flex flex-col gap-px leading-[1.25] whitespace-nowrap">
+          <small class="text-[9.5px] font-semibold tracking-[0.055em] text-muted uppercase max-sm:text-[8px] max-sm:tracking-[0.035em]">Tăng ca</small>
+          <strong class="text-[14.5px] font-bold tracking-[-0.02em] text-ink max-sm:text-[12.5px]">
+            {{ formatNumber(savedOvertimeMinutes()) }} <em class="text-[10.5px] font-medium tracking-normal text-muted not-italic max-sm:text-[9.5px]">phút</em>
+          </strong>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  @if (loadError()) {
+    <div class="flex items-center gap-2.5 rounded-[14px] border border-[#f4cfcc] bg-red-soft px-3.5 py-[11px] text-[12.5px] font-medium text-[#8f2f2b]" role="alert">
+      <app-icon name="alert-circle" [size]="19" />
+      <span class="flex-1">{{ loadError() }}</span>
+      <button
+        type="button"
+        class="inline-flex h-9 flex-none items-center justify-center gap-2 rounded-[10px] border border-[#efc4c1] bg-white px-[13px] text-[12.5px] leading-none font-semibold whitespace-nowrap text-[#8f2f2b] transition duration-150 hover:bg-surface-soft"
+        (click)="retryLoad()"
+      >
+        <app-icon name="rotate-ccw" [size]="14" />
+        Thử lại
+      </button>
+    </div>
+  }
+
+  <div class="grid grid-cols-[minmax(0,1.62fr)_minmax(300px,0.9fr)] items-start gap-4 max-[1200px]:grid-cols-1">
+    <!-- Chuyến đi -->
+    <section class="min-w-0 rounded-card border border-line bg-surface shadow-card" aria-labelledby="trips-title">
+      <div class="flex items-start justify-between gap-3 px-[22px] pt-5 max-sm:px-4 max-sm:pt-4">
+        <div class="flex min-w-0 items-start gap-3">
+          <span class="inline-flex size-10 flex-none items-center justify-center rounded-xl bg-accent-soft text-accent max-sm:size-9 max-sm:rounded-[11px]">
+            <app-icon name="route" [size]="20" />
+          </span>
+          <div>
+            <h2 id="trips-title" class="text-base leading-[1.35] font-bold tracking-[-0.02em] text-ink">Chuyến đi trong ngày</h2>
+            <p class="mt-0.5 text-[11.5px] leading-[1.55] text-muted">Mỗi chuyến gồm quãng đường, phụ phí gửi xe và ghi chú.</p>
+          </div>
+        </div>
+        <span class="inline-flex h-[30px] flex-none items-center gap-1 rounded-full border border-line bg-surface-soft px-[11px] text-[11px] font-medium whitespace-nowrap text-muted">
+          <strong class="num text-[13px] font-bold text-ink">{{ trips().length }}</strong> chuyến
+        </span>
+      </div>
+
+      <!-- Thêm chuyến -->
+      <form class="mx-[22px] mt-[18px] rounded-2xl border border-[#e8eee7] bg-surface-soft p-4 max-sm:mx-4 max-sm:mt-3.5 max-sm:rounded-[14px] max-sm:p-[13px]" (submit)="addTrip(); $event.preventDefault()" novalidate>
+        <div class="grid grid-cols-[minmax(0,0.88fr)_minmax(0,1.04fr)_minmax(0,1.45fr)_auto] items-start gap-3 max-[1460px]:grid-cols-2 max-sm:gap-x-2.5 max-sm:gap-y-[11px]">
+          <div class="min-w-0">
+            <label class="mb-[7px] block overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-2" for="trip-km">Quãng đường</label>
+            <div class="relative">
+              <input
+                id="trip-km"
+                #kmField
+                class="num h-11 w-full rounded-field border border-line-strong bg-white pr-10 pl-3.5 text-sm leading-[1.4] font-medium text-ink transition-[border-color,box-shadow,background-color] duration-150 placeholder:font-normal placeholder:text-faint hover:border-[#b9c8bc] focus:border-accent focus:shadow-[0_0_0_4px_rgba(22,132,95,0.12)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-65"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="VD: 12,5"
+                [value]="kmInput()"
+                (input)="onKmInput($event)"
+                [class.is-invalid]="kmError()"
+                [attr.aria-invalid]="kmError() ? 'true' : null"
+                [attr.aria-describedby]="kmError() ? 'trip-km-error' : null"
+                [disabled]="isBusy() || savingTrip()"
+              />
+              <span class="pointer-events-none absolute top-1/2 right-[13px] -translate-y-1/2 text-[11.5px] font-semibold text-muted">km</span>
+            </div>
+            @if (kmError()) {
+              <p id="trip-km-error" class="mt-1.5 flex items-center gap-[5px] text-xs font-medium text-red" role="alert">
+                <app-icon name="alert-circle" [size]="13" />
+                {{ kmError() }}
+              </p>
+            }
+          </div>
+
+          <div class="min-w-0">
+            <label class="mb-[7px] block overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-2" for="trip-fee">
+              Phụ phí gửi xe <span class="ml-1 font-normal text-faint">(VNĐ)</span>
+            </label>
+            <div class="relative">
+              <input
+                id="trip-fee"
+                class="num h-11 w-full rounded-field border border-line-strong bg-white pr-10 pl-3.5 text-sm leading-[1.4] font-medium text-ink transition-[border-color,box-shadow,background-color] duration-150 placeholder:font-normal placeholder:text-faint hover:border-[#b9c8bc] focus:border-accent focus:shadow-[0_0_0_4px_rgba(22,132,95,0.12)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-65"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder="0"
+                [value]="feeDisplay()"
+                (input)="onFeeInput($event)"
+                [class.is-invalid]="feeError()"
+                [attr.aria-invalid]="feeError() ? 'true' : null"
+                [attr.aria-describedby]="feeError() ? 'trip-fee-error' : null"
+                [disabled]="isBusy() || savingTrip()"
+              />
+              <span class="pointer-events-none absolute top-1/2 right-[13px] -translate-y-1/2 text-[11.5px] font-semibold text-muted">đ</span>
+            </div>
+            @if (feeError()) {
+              <p id="trip-fee-error" class="mt-1.5 flex items-center gap-[5px] text-xs font-medium text-red" role="alert">
+                <app-icon name="alert-circle" [size]="13" />
+                {{ feeError() }}
+              </p>
+            }
+          </div>
+
+          <div class="min-w-0 max-[1460px]:col-span-full">
+            <label class="mb-[7px] block overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-ink-2" for="trip-note">
+              Ghi chú <span class="ml-1 font-normal text-faint">không bắt buộc</span>
+            </label>
+            <input
+              id="trip-note"
+              class="h-11 w-full rounded-field border border-line-strong bg-white px-3.5 text-sm leading-[1.4] font-medium text-ink transition-[border-color,box-shadow,background-color] duration-150 placeholder:font-normal placeholder:text-faint hover:border-[#b9c8bc] focus:border-accent focus:shadow-[0_0_0_4px_rgba(22,132,95,0.12)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-65"
+              type="text"
+              maxlength="120"
+              autocomplete="off"
+              placeholder="VD: Giao hàng khu vực Thủ Đức"
+              [value]="noteInput()"
+              (input)="onNoteInput($event)"
+              [disabled]="isBusy() || savingTrip()"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="mt-[26px] inline-flex h-11 items-center justify-center gap-2 rounded-[13px] border border-transparent bg-pine-900 px-4 text-[13.5px] leading-none font-semibold whitespace-nowrap text-white shadow-[0_12px_22px_-14px_rgba(12,38,32,0.75)] transition duration-150 hover:enabled:-translate-y-px hover:enabled:bg-pine-800 disabled:cursor-not-allowed disabled:opacity-45 max-[1460px]:col-span-full max-[1460px]:mt-0 max-[1460px]:justify-self-start max-[1460px]:px-[22px] max-sm:w-full"
+            [disabled]="isBusy() || savingTrip()"
+          >
+            <app-icon [name]="savingTrip() ? 'clock' : 'plus'" [size]="17" />
+            {{ savingTrip() ? 'Đang thêm…' : 'Thêm chuyến' }}
+          </button>
+        </div>
+
+        @if (formError()) {
+          <p class="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-red" role="alert">
+            <app-icon name="alert-circle" [size]="15" />
+            {{ formError() }}
+          </p>
+        }
+      </form>
+
+      <!-- Danh sách chuyến -->
+      <div class="px-[22px] pt-2.5 pb-5 max-sm:px-4 max-sm:pt-2 max-sm:pb-4">
+        @if (loadingDay()) {
+          <div class="pt-1" aria-hidden="true">
+            @for (row of skeletonRows; track row) {
+              <div class="flex items-center gap-3 border-b border-line py-[13px] last:border-b-0">
+                <div class="skeleton size-9 flex-none rounded-xl"></div>
+                <div class="flex-1">
+                  <div class="skeleton h-3 w-[34%]"></div>
+                  <div class="skeleton mt-2 h-2.5 w-[56%]"></div>
+                </div>
+              </div>
+            }
+          </div>
+        } @else if (trips().length === 0) {
+          <div class="mt-3 flex flex-col items-center gap-1.5 rounded-2xl border border-dashed border-line-strong bg-[linear-gradient(180deg,#fbfcfa,#f6f9f4)] px-4 pt-8 pb-7 text-center max-sm:px-3.5 max-sm:pt-[26px] max-sm:pb-6">
+            <span class="mb-1.5 inline-flex size-[54px] items-center justify-center rounded-[17px] border border-line bg-white text-accent shadow-card">
+              <app-icon name="inbox" [size]="26" />
+            </span>
+            <h3 class="text-sm font-bold tracking-[-0.015em] text-ink">Chưa có chuyến nào trong ngày</h3>
+            <p class="max-w-[330px] text-xs leading-[1.65] text-muted">
+              Thêm chuyến đầu tiên ở phía trên để bắt đầu ghi lại quãng đường và phụ phí.
+            </p>
+          </div>
+        } @else {
+          <ul class="m-0 list-none p-0" aria-label="Danh sách chuyến đi trong ngày">
+            @for (trip of trips(); track trip.id; let i = $index; let last = $last) {
+              <li
+                class="trip-item flex items-center gap-3 border-b border-line py-[13px] transition-[background-color,opacity] duration-150 last:border-b-0 last:pb-0.5 data-[confirming]:-mx-2.5 data-[confirming]:flex-wrap data-[confirming]:rounded-[13px] data-[confirming]:border-b-transparent data-[confirming]:bg-[#fff8f7] data-[confirming]:px-2.5 data-[deleting]:pointer-events-none data-[deleting]:opacity-55 max-[400px]:gap-[9px]"
+                [attr.data-confirming]="pendingDeleteId() === trip.id ? '' : null"
+                [attr.data-deleting]="deletingId() === trip.id ? '' : null"
+                [attr.data-editing]="editingTripId() === trip.id ? '' : null"
+              >
+                @if (editingTripId() === trip.id) {
+                  <!-- Sửa chuyến tại chỗ -->
+                  <form
+                    class="flex w-full flex-col gap-3 rounded-[14px] border border-[#cfe2d5] bg-surface-soft p-3.5 max-sm:p-3"
+                    (submit)="saveEdit(trip); $event.preventDefault()"
+                    novalidate
+                    aria-label="Sửa chuyến đi"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="inline-flex items-center gap-1.5 text-xs font-bold text-accent-strong">
+                        <app-icon name="pencil" [size]="14" />
+                        Sửa chuyến {{ i + 1 }}
+                      </span>
+                      <span class="text-[10.5px] font-medium text-faint">Cập nhật rồi bấm Lưu thay đổi</span>
+                    </div>
+
+                    <div class="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.6fr)] items-start gap-2.5 max-md:grid-cols-2 max-md:[&>*:last-child]:col-span-full max-sm:grid-cols-1">
+                      <div class="min-w-0">
+                        <label class="mb-1.5 block text-[11.5px] font-semibold text-ink-2" [attr.for]="'edit-km-' + trip.id">Quãng đường</label>
+                        <div class="relative">
+                          <input
+                            class="num h-10 w-full rounded-field border border-line-strong bg-white pr-9 pl-3 text-[13.5px] font-medium text-ink transition-[border-color,box-shadow] duration-150 placeholder:font-normal placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_4px_rgba(22,132,95,0.12)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-65"
+                            [id]="'edit-km-' + trip.id"
+                            type="text"
+                            inputmode="decimal"
+                            autocomplete="off"
+                            placeholder="VD: 12,5"
+                            [value]="editKm()"
+                            (input)="onEditKmInput($event)"
+                            [class.is-invalid]="editKmError()"
+                            [attr.aria-invalid]="editKmError() ? 'true' : null"
+                            [attr.aria-describedby]="editKmError() ? 'edit-km-error-' + trip.id : null"
+                            [disabled]="savingEdit() || isBusy()"
+                          />
+                          <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] font-semibold text-muted">km</span>
+                        </div>
+                        @if (editKmError()) {
+                          <p class="mt-1.5 flex items-center gap-1 text-[11.5px] font-medium text-red" role="alert" [id]="'edit-km-error-' + trip.id">
+                            <app-icon name="alert-circle" [size]="12" />
+                            {{ editKmError() }}
+                          </p>
+                        }
+                      </div>
+
+                      <div class="min-w-0">
+                        <label class="mb-1.5 block text-[11.5px] font-semibold text-ink-2" [attr.for]="'edit-fee-' + trip.id">
+                          Phụ phí <span class="font-normal text-faint">(VNĐ)</span>
+                        </label>
+                        <div class="relative">
+                          <input
+                            class="num h-10 w-full rounded-field border border-line-strong bg-white pr-9 pl-3 text-[13.5px] font-medium text-ink transition-[border-color,box-shadow] duration-150 placeholder:font-normal placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_4px_rgba(22,132,95,0.12)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-65"
+                            [id]="'edit-fee-' + trip.id"
+                            type="text"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            placeholder="0"
+                            [value]="editFeeDisplay()"
+                            (input)="onEditFeeInput($event)"
+                            [class.is-invalid]="editFeeError()"
+                            [attr.aria-invalid]="editFeeError() ? 'true' : null"
+                            [attr.aria-describedby]="editFeeError() ? 'edit-fee-error-' + trip.id : null"
+                            [disabled]="savingEdit() || isBusy()"
+                          />
+                          <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] font-semibold text-muted">đ</span>
+                        </div>
+                        @if (editFeeError()) {
+                          <p class="mt-1.5 flex items-center gap-1 text-[11.5px] font-medium text-red" role="alert" [id]="'edit-fee-error-' + trip.id">
+                            <app-icon name="alert-circle" [size]="12" />
+                            {{ editFeeError() }}
+                          </p>
+                        }
+                      </div>
+
+                      <div class="min-w-0">
+                        <label class="mb-1.5 block text-[11.5px] font-semibold text-ink-2" [attr.for]="'edit-note-' + trip.id">
+                          Ghi chú <span class="font-normal text-faint">không bắt buộc</span>
+                        </label>
+                        <input
+                          class="h-10 w-full rounded-field border border-line-strong bg-white px-3 text-[13.5px] font-medium text-ink transition-[border-color,box-shadow] duration-150 placeholder:font-normal placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_4px_rgba(22,132,95,0.12)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-65"
+                          [id]="'edit-note-' + trip.id"
+                          type="text"
+                          maxlength="120"
+                          autocomplete="off"
+                          placeholder="VD: Giao hàng khu vực Thủ Đức"
+                          [value]="editNote()"
+                          (input)="onEditNoteInput($event)"
+                          [disabled]="savingEdit() || isBusy()"
+                        />
+                      </div>
+                    </div>
+
+                    @if (editFormError()) {
+                      <p class="flex items-center gap-1.5 text-xs font-medium text-red" role="alert">
+                        <app-icon name="alert-circle" [size]="14" />
+                        {{ editFormError() }}
+                      </p>
+                    }
+
+                    <div class="flex flex-wrap items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        class="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-line-strong bg-surface px-[13px] text-[12.5px] leading-none font-semibold whitespace-nowrap text-ink transition duration-150 hover:enabled:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-45"
+                        (click)="cancelEdit()"
+                        [disabled]="savingEdit()"
+                      >
+                        Hủy
+                      </button>
+                      <button
+                        type="submit"
+                        class="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-transparent bg-pine-900 px-[13px] text-[12.5px] leading-none font-semibold whitespace-nowrap text-white shadow-[0_12px_22px_-14px_rgba(12,38,32,0.75)] transition duration-150 hover:enabled:-translate-y-px hover:enabled:bg-pine-800 disabled:cursor-not-allowed disabled:opacity-45"
+                        [disabled]="savingEdit() || isBusy()"
+                      >
+                        <app-icon [name]="savingEdit() ? 'clock' : 'save'" [size]="15" />
+                        {{ savingEdit() ? 'Đang lưu…' : 'Lưu thay đổi' }}
+                      </button>
+                    </div>
+                  </form>
+                } @else {
+                  <span class="inline-flex size-9 flex-none items-center justify-center rounded-xl bg-surface-tint text-xs font-bold text-ink-2 max-[400px]:size-8 max-[400px]:rounded-[10px]" aria-hidden="true">{{ i + 1 }}</span>
+
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-x-[9px] gap-y-[5px]">
+                      <span class="inline-flex items-center gap-1 text-sm font-bold tracking-[-0.015em] whitespace-nowrap text-ink">
+                        <app-icon class="text-accent" name="map-pin" [size]="15" />
+                        {{ formatDecimal(trip.km) }} km
+                      </span>
+                      @if (trip.extra_fee > 0) {
+                        <span class="num inline-flex h-6 items-center gap-1 rounded-lg bg-amber-soft px-2 text-[11px] font-semibold whitespace-nowrap text-[#96601a]">
+                          <app-icon name="receipt" [size]="13" />
+                          {{ formatNumber(trip.extra_fee) }} đ
+                        </span>
+                      } @else {
+                        <span class="inline-flex h-[22px] items-center rounded-lg bg-[#f3f6f2] px-[7px] text-[10.5px] font-medium whitespace-nowrap text-muted">Không phí gửi xe</span>
+                      }
+                      <span class="num ml-auto inline-flex items-center gap-1 text-[10.5px] font-medium whitespace-nowrap text-faint max-[400px]:ml-0">
+                        <app-icon name="clock" [size]="13" />
+                        {{ formatTime(trip.created_at) }}
+                      </span>
+                    </div>
+                    @if (trip.note) {
+                      <p class="mt-[5px] text-xs leading-[1.5] break-words text-muted">{{ trip.note }}</p>
+                    }
+                  </div>
+
+                  <div class="flex flex-none items-center justify-end gap-[7px] data-[confirming]:flex-1 data-[confirming]:basis-full">
+                    @if (pendingDeleteId() === trip.id) {
+                      <span class="mr-auto text-[11.5px] font-semibold whitespace-nowrap text-red">Xóa chuyến này?</span>
+                      <button
+                        type="button"
+                        class="inline-flex h-9 items-center justify-center gap-2 rounded-[10px] border border-transparent bg-red px-[13px] text-[12.5px] leading-none font-semibold whitespace-nowrap text-white transition duration-150 hover:enabled:bg-[#b53a35] disabled:cursor-not-allowed disabled:opacity-45"
+                        (click)="confirmDelete(trip)"
+                        [disabled]="deletingId() !== null"
+                      >
+                        {{ deletingId() === trip.id ? 'Đang xóa…' : 'Xóa' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="inline-flex h-9 items-center justify-center gap-2 rounded-[10px] border border-line-strong bg-surface px-[13px] text-[12.5px] leading-none font-semibold whitespace-nowrap text-ink transition duration-150 hover:enabled:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-45"
+                        (click)="cancelDelete()"
+                        [disabled]="deletingId() !== null"
+                      >
+                        Hủy
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="inline-flex size-9 items-center justify-center rounded-[11px] border border-transparent bg-transparent text-faint transition duration-150 hover:enabled:bg-surface-soft hover:enabled:text-accent-strong disabled:cursor-not-allowed disabled:opacity-40"
+                        (click)="startEdit(trip)"
+                        [disabled]="deletingId() !== null || interactionLocked()"
+                        [attr.aria-label]="'Sửa chuyến thứ ' + (i + 1)"
+                        title="Sửa chuyến"
+                      >
+                        <app-icon name="pencil" [size]="16" />
+                      </button>
+                      <button
+                        type="button"
+                        class="inline-flex size-9 items-center justify-center rounded-[11px] border border-transparent bg-transparent text-faint transition duration-150 hover:enabled:border-[#f4c9c6] hover:enabled:bg-red-soft hover:enabled:text-red disabled:cursor-not-allowed disabled:opacity-40"
+                        (click)="requestDelete(trip.id)"
+                        [disabled]="deletingId() !== null || interactionLocked()"
+                        [attr.aria-label]="'Xóa chuyến thứ ' + (i + 1)"
+                        title="Xóa chuyến"
+                      >
+                        <app-icon name="trash" [size]="17" />
+                      </button>
+                    }
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+
+    <!-- Cột phải -->
+    <div class="sticky top-6 flex min-w-0 flex-col gap-3.5 max-[1200px]:static max-[1200px]:grid max-[1200px]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] max-[1200px]:items-start max-[760px]:flex max-[760px]:flex-col">
+      <section class="min-w-0 overflow-hidden rounded-card border border-line bg-surface shadow-card" aria-labelledby="ot-title">
+        <div class="flex items-start justify-between gap-3 px-[22px] pt-5 max-sm:px-4 max-sm:pt-4">
+          <div class="flex min-w-0 items-start gap-3">
+            <span class="inline-flex size-10 flex-none items-center justify-center rounded-xl bg-violet-soft text-violet max-sm:size-9 max-sm:rounded-[11px]">
+              <app-icon name="moon" [size]="20" />
+            </span>
+            <div>
+              <h2 id="ot-title" class="text-base leading-[1.35] font-bold tracking-[-0.02em] text-ink">Tăng ca</h2>
+              <p class="mt-0.5 text-[11.5px] leading-[1.55] text-muted">Thời gian làm thêm trong ngày, không gắn với chuyến đi.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-[22px] pt-[18px] pb-5 max-sm:px-4 max-sm:pt-4 max-sm:pb-[18px]">
+          <label class="mb-[7px] block text-[12.5px] font-semibold text-ink-2" for="ot-minutes">Số phút tăng ca</label>
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-2">
+            <div class="relative flex w-[168px] max-w-full items-center">
+              <input
+                id="ot-minutes"
+                class="num h-[54px] w-full appearance-none rounded-[14px] border-[1.5px] border-line-strong bg-white pr-[52px] pl-4 text-2xl font-bold tracking-[-0.02em] text-ink transition-[border-color,box-shadow] duration-150 [appearance:textfield] placeholder:text-faint hover:enabled:border-[#b9c8bc] focus:border-accent focus:shadow-[0_0_0_4px_rgba(22,132,95,0.12)] focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-soft disabled:opacity-65 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                max="1440"
+                step="5"
+                [value]="otInput()"
+                (input)="onOvertimeInput($event)"
+                [class.is-invalid]="otError()"
+                [disabled]="isBusy() || savingOvertime()"
+                [attr.aria-invalid]="otError() ? 'true' : null"
+                [attr.aria-describedby]="otError() ? 'ot-error' : 'ot-help'"
+              />
+              <span class="pointer-events-none absolute right-3.5 text-[11.5px] font-semibold text-muted">phút</span>
+            </div>
+            @if (savedOvertimeMinutes() > 0) {
+              <span class="num inline-flex h-7 items-center rounded-full bg-accent-soft px-2.5 text-[11px] font-semibold whitespace-nowrap text-accent-strong">
+                Đã lưu: {{ formatNumber(savedOvertimeMinutes()) }} phút
+              </span>
+            }
+          </div>
+
+          @if (otError()) {
+            <p id="ot-error" class="mt-1.5 flex items-center gap-[5px] text-xs font-medium text-red" role="alert">
+              <app-icon name="alert-circle" [size]="13" />
+              {{ otError() }}
+            </p>
+          } @else {
+            <p id="ot-help" class="text-[11.5px] leading-[1.55] text-muted">Tối đa 1.440 phút/ngày. Nhập 0 nếu không tăng ca.</p>
+          }
+
+          <div class="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-[14px] border border-[#e9efea] bg-surface-soft px-3 py-[11px]">
+            <span class="text-[10px] font-semibold tracking-[0.045em] whitespace-nowrap text-muted uppercase max-[400px]:w-full">Cộng nhanh</span>
+            <div class="flex flex-wrap items-center gap-[5px]">
+              @for (step of [30, 60, 90, 120]; track step) {
+                <button
+                  type="button"
+                  class="num h-[30px] cursor-pointer rounded-[9px] border border-line-strong bg-white px-[9px] text-[11px] font-semibold text-ink-2 transition duration-150 hover:enabled:border-pine-900 hover:enabled:bg-pine-900 hover:enabled:text-white active:enabled:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
+                  (click)="addOvertime(step)"
+                  [disabled]="isBusy() || savingOvertime()"
+                >
+                  +{{ step }}p
+                </button>
+              }
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="mt-4 inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-[13px] border border-transparent bg-pine-900 px-[18px] text-[13.5px] leading-none font-semibold whitespace-nowrap text-white shadow-[0_12px_22px_-14px_rgba(12,38,32,0.75)] transition duration-150 hover:enabled:-translate-y-px hover:enabled:bg-pine-800 disabled:cursor-not-allowed disabled:opacity-45"
+            (click)="saveOvertime()"
+            [disabled]="!otDirty() || !!otError() || isBusy() || savingOvertime()"
+          >
+            <app-icon [name]="savingOvertime() ? 'clock' : 'save'" [size]="17" />
+            {{ savingOvertime() ? 'Đang lưu…' : 'Lưu tăng ca' }}
+          </button>
+
+          <div class="mt-3 flex min-h-5 items-center justify-between gap-2 text-[11.5px] text-muted">
+            @if (otDirty() && !otError()) {
+              <span class="inline-flex items-center gap-1.5 font-semibold text-[#96601a]">
+                <i class="size-1.5 rounded-full bg-amber shadow-[0_0_0_3px_rgba(217,139,31,0.16)]"></i>
+                Có thay đổi chưa lưu
+              </span>
+              <button
+                type="button"
+                class="cursor-pointer border-0 bg-transparent p-0 text-[11.5px] font-semibold text-accent-strong underline underline-offset-[3px] transition hover:enabled:text-pine-900 disabled:cursor-not-allowed disabled:opacity-45"
+                (click)="resetOvertime()"
+                [disabled]="isBusy() || savingOvertime()"
+              >
+                Hoàn tác
+              </button>
+            } @else if (savedOvertimeMinutes() > 0) {
+              <span class="inline-flex items-center gap-1.5 font-semibold text-accent-strong">
+                <app-icon name="check" [size]="13" />
+                Đã lưu {{ formatNumber(savedOvertimeMinutes()) }} phút
+              </span>
+            } @else {
+              <span class="inline-flex items-center gap-1.5 font-medium">Chưa có tăng ca cho ngày này</span>
+            }
+          </div>
+        </div>
+      </section>
+
+      <aside class="flex items-start gap-[11px] rounded-[18px] border border-[#dbe8d1] bg-[linear-gradient(135deg,#eaf3e2_0%,#f4f8ee_100%)] px-[17px] py-[15px]">
+        <span class="inline-flex size-8 flex-none items-center justify-center rounded-[10px] bg-white text-accent-strong shadow-[0_5px_12px_-7px_rgba(12,38,32,0.28)]">
+          <app-icon name="sparkles" [size]="17" />
+        </span>
+        <div>
+          <h3 class="text-xs font-bold tracking-[-0.005em] text-ink">Mẹo nhỏ</h3>
+          <p class="mt-1 text-[11.5px] leading-[1.65] text-ink-2">
+            Tăng ca được lưu riêng theo ngày. Khi thống kê, thời gian này được cộng một lần duy nhất,
+            không phụ thuộc vào số chuyến đi.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>

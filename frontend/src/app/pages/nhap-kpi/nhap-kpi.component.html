@@ -1,0 +1,512 @@
+<div class="page kpi-page flex flex-col gap-[18px] animate-[fade-up_320ms_ease_backwards] max-lg:pb-[46px] max-sm:gap-4">
+  <header class="flex flex-wrap items-end justify-between gap-6 max-sm:flex-col max-sm:items-stretch max-sm:gap-4">
+    <div>
+      <span class="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-accent uppercase">
+        <span class="h-0.5 w-[18px] rounded-[2px] bg-current opacity-55"></span>
+        KPI &amp; công việc
+      </span>
+      <h1 class="mt-2.5 text-[clamp(28px,2.7vw,38px)] leading-[1.12] font-bold tracking-[-0.035em] text-ink max-sm:text-[27px]">
+        Nhập <span class="text-accent">KPI</span>
+      </h1>
+      <p class="mt-2.5 max-w-[620px] text-sm leading-[1.65] text-muted max-sm:text-[13.5px]">
+        Ghi số lượng công việc, ghi chú riêng và tổng KPI trong ngày. Mọi thay đổi chỉ được lưu khi bạn bấm “Lưu KPI ngày”.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5 max-sm:w-full max-sm:flex-nowrap">
+      <a
+        class="inline-flex h-11 items-center justify-center gap-2 rounded-[13px] border border-line-strong bg-surface px-[18px] text-[13.5px] leading-none font-semibold whitespace-nowrap text-ink shadow-[0_1px_2px_rgba(15,35,28,0.04)] transition duration-150 hover:border-[#bccbc0] hover:bg-surface-soft max-sm:flex-1 max-sm:px-3"
+        [routerLink]="['/nhap-lieu']"
+        [queryParams]="{ date: selectedDate() }"
+      >
+        <app-icon name="route" [size]="17" />
+        Nhập liệu ngày này
+      </a>
+    </div>
+  </header>
+
+  <!-- Chọn ngày -->
+  <section
+    class="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-3.5 overflow-hidden rounded-card border border-line bg-surface px-4 py-[13px] shadow-card max-sm:gap-3 max-sm:p-3"
+    aria-label="Chọn ngày nhập KPI"
+  >
+    <div class="flex flex-wrap items-center gap-2 max-sm:w-full">
+      <button
+        type="button"
+        class="inline-flex size-[42px] flex-none items-center justify-center rounded-[13px] border border-line bg-surface text-ink-2 transition duration-150 hover:enabled:border-line-strong hover:enabled:bg-surface-soft hover:enabled:text-ink active:enabled:scale-95 disabled:cursor-not-allowed disabled:opacity-40 max-sm:size-[38px] max-sm:rounded-xl"
+        (click)="previousDay()"
+        [disabled]="saving()"
+        aria-label="Ngày trước"
+        title="Ngày trước"
+      >
+        <app-icon name="chevron-left" [size]="19" />
+      </button>
+
+      <label
+        class="inline-flex h-[42px] cursor-pointer items-center gap-2 rounded-[13px] border border-transparent bg-surface-soft pr-2.5 pl-[13px] text-accent-strong transition duration-150 hover:bg-[#eef3ed] focus-within:border-accent focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(22,132,95,0.12)] max-sm:min-w-0 max-sm:flex-1"
+      >
+        <app-icon name="calendar" [size]="18" />
+        <input
+          class="w-[132px] cursor-pointer appearance-none border-0 bg-transparent p-0 text-[13.5px] font-semibold text-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 max-sm:w-full max-sm:min-w-0 max-sm:flex-1"
+          type="date"
+          [value]="selectedDate()"
+          (change)="onDateInput($event)"
+          [disabled]="saving()"
+          aria-label="Chọn ngày"
+        />
+      </label>
+
+      <button
+        type="button"
+        class="inline-flex size-[42px] flex-none items-center justify-center rounded-[13px] border border-line bg-surface text-ink-2 transition duration-150 hover:enabled:border-line-strong hover:enabled:bg-surface-soft hover:enabled:text-ink active:enabled:scale-95 disabled:cursor-not-allowed disabled:opacity-40 max-sm:size-[38px] max-sm:rounded-xl"
+        (click)="nextDay()"
+        [disabled]="saving()"
+        aria-label="Ngày sau"
+        title="Ngày sau"
+      >
+        <app-icon name="chevron-right" [size]="19" />
+      </button>
+
+      <span class="pl-1 text-[13px] font-semibold whitespace-nowrap text-ink-2 max-sm:ml-0.5">{{ formatLongDate(selectedDate()) }}</span>
+      @if (isToday()) {
+        <span class="inline-flex h-7 items-center gap-1.5 rounded-full bg-lime px-[11px] text-[11px] font-bold whitespace-nowrap text-pine-950">
+          <span class="size-1.5 rounded-full bg-pine-900"></span>Hôm nay
+        </span>
+      } @else {
+        <button
+          type="button"
+          class="today-btn inline-flex h-[34px] items-center justify-center gap-2 rounded-[10px] bg-transparent px-[11px] text-[12.5px] leading-none font-semibold whitespace-nowrap text-ink-2 transition duration-150 hover:enabled:bg-ink/6 hover:enabled:text-ink disabled:cursor-not-allowed disabled:opacity-45"
+          (click)="goToday()"
+          [disabled]="saving()"
+        >
+          <app-icon name="rotate-ccw" [size]="14" />
+          Hôm nay
+        </button>
+      }
+    </div>
+
+    <div
+      class="flex flex-wrap items-center gap-2 transition-opacity duration-150 max-sm:w-full max-sm:border-t max-sm:border-dashed max-sm:border-line max-sm:pt-[11px]"
+      [class.opacity-45]="loadingDay()"
+    >
+      <span class="inline-flex h-[34px] items-center gap-1.5 rounded-[11px] border border-line bg-surface-soft px-[11px] text-[11.5px] font-medium whitespace-nowrap text-muted max-sm:flex-1 max-sm:justify-center">
+        <app-icon class="text-accent" name="monitor" [size]="15" />
+        Lắp đặt PC
+        <strong class="num ml-0.5 text-[13px] font-bold text-ink">{{ pcCount() }}</strong>
+      </span>
+      <span class="inline-flex h-[34px] items-center gap-1.5 rounded-[11px] border border-line bg-surface-soft px-[11px] text-[11.5px] font-medium whitespace-nowrap text-muted max-sm:flex-1 max-sm:justify-center">
+        <app-icon class="text-accent" name="clipboard" [size]="15" />
+        Dịch vụ
+        <strong class="num ml-0.5 text-[13px] font-bold text-ink">{{ serviceCount() }}</strong>
+      </span>
+    </div>
+
+    @if (loadingDay()) {
+      <div
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] animate-[progress-slide_1.05s_linear_infinite] bg-[linear-gradient(90deg,transparent,var(--color-accent),var(--color-lime),transparent)] bg-[length:42%_100%] bg-no-repeat"
+        aria-hidden="true"
+      ></div>
+    }
+  </section>
+
+  @if (loadError()) {
+    <div class="flex items-center gap-2.5 rounded-[14px] border border-[#f4cfcc] bg-red-soft px-3.5 py-[11px] text-[12.5px] font-medium text-[#8f2f2b]" role="alert">
+      <app-icon name="alert-circle" [size]="19" />
+      <span class="flex-1">{{ loadError() }}</span>
+      <button
+        type="button"
+        class="inline-flex h-9 flex-none items-center justify-center gap-2 rounded-[10px] border border-[#efc4c1] bg-white px-[13px] text-[12.5px] leading-none font-semibold whitespace-nowrap text-[#8f2f2b] transition duration-150 hover:bg-surface-soft"
+        (click)="retryLoad()"
+      >
+        <app-icon name="rotate-ccw" [size]="14" />
+        Thử lại
+      </button>
+    </div>
+  }
+
+  <div
+    class="grid grid-cols-[minmax(0,1fr)_352px] items-start gap-4 transition-opacity duration-150 max-[1280px]:grid-cols-1"
+    [class.opacity-55]="isBusy()"
+  >
+    <div class="form-col flex min-w-0 flex-col gap-4 max-sm:gap-3">
+      <!-- Lắp đặt PC -->
+      <section class="min-w-0 rounded-card border border-line bg-surface pb-[22px] shadow-card max-sm:pb-4" aria-labelledby="pc-title">
+        <div class="flex items-start justify-between gap-3 px-[22px] pt-5 max-sm:px-4 max-sm:pt-4">
+          <div class="flex min-w-0 items-start gap-3">
+            <span class="inline-flex size-10 flex-none items-center justify-center rounded-xl bg-accent-soft text-accent max-sm:size-9 max-sm:rounded-[11px]">
+              <app-icon name="monitor" [size]="20" />
+            </span>
+            <div>
+              <h2 id="pc-title" class="text-base leading-[1.35] font-bold tracking-[-0.02em] text-ink">Lắp đặt PC</h2>
+              <p class="mt-0.5 text-[11.5px] leading-[1.55] text-muted">Số lượng máy theo từng mức giá trị đơn hàng.</p>
+            </div>
+          </div>
+          <span class="inline-flex h-[30px] flex-none items-center gap-[5px] rounded-full bg-accent-soft px-[11px] text-[11px] font-semibold whitespace-nowrap text-accent-strong max-sm:h-7 max-sm:px-[9px] max-sm:text-[10.5px] max-[400px]:px-2">
+            Tổng <strong class="num text-[13px] font-bold">{{ pcCount() }}</strong>
+          </span>
+        </div>
+
+        <div class="pc-grid grid grid-cols-5 gap-2.5 px-[22px] pt-[18px] max-sm:gap-2 max-sm:px-4 max-sm:pt-3.5">
+          @for (item of pcItems; track item.key) {
+            <div
+              class="pc-tile group flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-[#fbfcfa] px-[11px] pt-[13px] pb-[11px] transition duration-150 hover:-translate-y-px hover:border-[#cfdcd3] hover:bg-white max-sm:rounded-[14px] max-sm:px-2.5 max-sm:pt-[11px] max-sm:pb-2.5"
+              [class.is-active]="form()[item.key] > 0"
+            >
+              <div class="flex min-h-11 flex-col gap-0.5">
+                <span class="flex flex-wrap items-center gap-1">
+                  <span class="num text-[15.5px] leading-[1.25] font-bold tracking-[-0.025em] whitespace-nowrap text-ink transition-colors duration-150 group-[.is-active]:text-accent-strong">{{ item.label }}</span>
+                  <span
+                    class="num rounded-md bg-surface-tint px-1 py-px text-[9.5px] leading-[1.3] font-bold text-ink-2 transition-colors duration-150 group-[.is-active]:bg-accent-soft group-[.is-active]:text-accent-strong"
+                    [title]="'Hệ số ' + coefficients[item.key] + ' (nghìn đồng mỗi lần)'"
+                    >×{{ coefficients[item.key] }}</span
+                  >
+                </span>
+                <span class="text-[10px] leading-[1.4] text-muted">{{ item.desc }}</span>
+                <span class="num text-[9.5px] leading-[1.4] font-medium text-muted">{{ formatNumber(unitValue(item.key)) }} đ/lần</span>
+              </div>
+              <div class="pc-tile__stepper inline-flex w-full items-center justify-between gap-0.5 rounded-field border border-line bg-white p-[3px] transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-accent focus-within:shadow-[0_0_0_4px_rgba(22,132,95,0.11)]">
+                <button
+                  type="button"
+                  class="inline-flex h-[30px] w-7 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 text-ink-2 transition duration-150 hover:enabled:bg-[#e7eee7] hover:enabled:text-ink active:enabled:scale-90 disabled:cursor-not-allowed disabled:opacity-30"
+                  (click)="bump(item.key, -1)"
+                  [disabled]="form()[item.key] <= 0 || isBusy() || saving()"
+                  [attr.aria-label]="'Giảm ' + item.shortLabel"
+                >
+                  <app-icon name="minus" [size]="15" />
+                </button>
+                <input
+                  class="h-[30px] min-w-[22px] flex-1 appearance-none border-0 bg-transparent p-0 text-center text-sm font-bold text-ink tabular-nums focus:outline-none"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="4"
+                  [value]="form()[item.key]"
+                  (input)="onCountInput(item.key, $event)"
+                  (focus)="selectAll($event)"
+                  [disabled]="isBusy() || saving()"
+                  [attr.aria-label]="'Số lượng ' + item.shortLabel"
+                />
+                <button
+                  type="button"
+                  class="inline-flex h-[30px] w-7 cursor-pointer items-center justify-center rounded-lg border-0 bg-pine-900 p-0 text-white transition duration-150 hover:enabled:bg-accent-strong hover:enabled:text-white active:enabled:scale-90 disabled:cursor-not-allowed disabled:opacity-30"
+                  (click)="bump(item.key, 1)"
+                  [disabled]="form()[item.key] >= 9999 || isBusy() || saving()"
+                  [attr.aria-label]="'Tăng ' + item.shortLabel"
+                >
+                  <app-icon name="plus" [size]="15" />
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- Công việc & dịch vụ -->
+      <section class="min-w-0 rounded-card border border-line bg-surface pb-[22px] shadow-card max-sm:pb-4" aria-labelledby="services-title">
+        <div class="flex items-start justify-between gap-3 px-[22px] pt-5 max-sm:px-4 max-sm:pt-4">
+          <div class="flex min-w-0 items-start gap-3">
+            <span class="inline-flex size-10 flex-none items-center justify-center rounded-xl bg-teal-soft text-teal max-sm:size-9 max-sm:rounded-[11px]">
+              <app-icon name="clipboard" [size]="20" />
+            </span>
+            <div>
+              <h2 id="services-title" class="text-base leading-[1.35] font-bold tracking-[-0.02em] text-ink">Công việc &amp; dịch vụ</h2>
+              <p class="mt-0.5 text-[11.5px] leading-[1.55] text-muted">Số lượng từng loại công việc đã thực hiện trong ngày.</p>
+            </div>
+          </div>
+          <span class="inline-flex h-[30px] flex-none items-center gap-[5px] rounded-full bg-accent-soft px-[11px] text-[11px] font-semibold whitespace-nowrap text-accent-strong max-sm:h-7 max-sm:px-[9px] max-sm:text-[10.5px] max-[400px]:px-2">
+            Tổng <strong class="num text-[13px] font-bold">{{ serviceCount() }}</strong> lượt
+          </span>
+        </div>
+
+        <div class="mx-[22px] mt-[18px] overflow-hidden rounded-2xl border border-line bg-white max-sm:mx-4 max-sm:mt-3.5 max-sm:rounded-[14px]">
+          @for (item of serviceItems; track item.key) {
+            <div
+              class="service-row group flex items-center gap-3 border-b border-line px-3.5 py-2.5 transition-colors duration-150 last:border-b-0 hover:bg-[#fbfcfa] max-sm:gap-2.5 max-sm:px-[11px] max-[400px]:gap-2 max-[400px]:px-[9px]"
+              [class.is-active]="form()[item.key] > 0"
+            >
+              <span class="inline-flex size-9 flex-none items-center justify-center rounded-[11px] bg-surface-tint text-ink-2 transition-colors duration-150 group-[.is-active]:bg-accent-soft group-[.is-active]:text-accent-strong max-[400px]:hidden">
+                <app-icon [name]="item.icon" [size]="17" />
+              </span>
+              <div class="flex min-w-0 flex-1 flex-col gap-px">
+                <span class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[13px] leading-[1.4] font-semibold tracking-[-0.005em] text-ink max-[400px]:text-[12.5px]">{{ item.label }}</span>
+                  <span
+                    class="num rounded-md bg-surface-tint px-1 py-px text-[9.5px] leading-[1.3] font-bold text-ink-2 transition-colors duration-150 group-[.is-active]:bg-accent-soft group-[.is-active]:text-accent-strong"
+                    [title]="'Hệ số ' + coefficients[item.key] + ' (nghìn đồng mỗi lượt)'"
+                    >×{{ coefficients[item.key] }}</span
+                  >
+                </span>
+                <span class="text-[10.5px] leading-[1.4] text-muted max-[400px]:text-[10px]"
+                  >{{ item.desc }} · {{ formatNumber(unitValue(item.key)) }} đ/lượt</span
+                >
+              </div>
+              <div class="inline-flex flex-none items-center gap-0.5 rounded-field border border-line bg-white p-[3px] transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-accent focus-within:shadow-[0_0_0_4px_rgba(22,132,95,0.11)]">
+                <button
+                  type="button"
+                  class="inline-flex size-8 cursor-pointer items-center justify-center rounded-[9px] border-0 bg-transparent p-0 text-ink-2 transition duration-150 hover:enabled:bg-[#e7eee7] hover:enabled:text-ink active:enabled:scale-90 disabled:cursor-not-allowed disabled:opacity-30 max-[400px]:h-[30px] max-[400px]:w-[29px]"
+                  (click)="bump(item.key, -1)"
+                  [disabled]="form()[item.key] <= 0 || isBusy() || saving()"
+                  [attr.aria-label]="'Giảm ' + item.label"
+                >
+                  <app-icon name="minus" [size]="15" />
+                </button>
+                <input
+                  class="h-8 w-10 appearance-none border-0 bg-transparent p-0 text-center text-sm font-bold text-ink tabular-nums focus:outline-none max-[400px]:w-[34px]"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="4"
+                  [value]="form()[item.key]"
+                  (input)="onCountInput(item.key, $event)"
+                  (focus)="selectAll($event)"
+                  [disabled]="isBusy() || saving()"
+                  [attr.aria-label]="'Số lượng ' + item.label"
+                />
+                <button
+                  type="button"
+                  class="inline-flex size-8 cursor-pointer items-center justify-center rounded-[9px] border-0 bg-pine-900 p-0 text-white transition duration-150 hover:enabled:bg-accent-strong hover:enabled:text-white active:enabled:scale-90 disabled:cursor-not-allowed disabled:opacity-30 max-[400px]:h-[30px] max-[400px]:w-[29px]"
+                  (click)="bump(item.key, 1)"
+                  [disabled]="form()[item.key] >= 9999 || isBusy() || saving()"
+                  [attr.aria-label]="'Tăng ' + item.label"
+                >
+                  <app-icon name="plus" [size]="15" />
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- Tổng KPI (tự động theo hệ số) -->
+      <section class="min-w-0 rounded-card border border-line bg-surface pb-[22px] shadow-card max-sm:pb-4" aria-labelledby="kpi-title">
+        <div class="flex items-start justify-between gap-3 px-[22px] pt-5 max-sm:px-4 max-sm:pt-4">
+          <div class="flex min-w-0 items-start gap-3">
+            <span class="inline-flex size-10 flex-none items-center justify-center rounded-xl bg-amber-soft text-amber max-sm:size-9 max-sm:rounded-[11px]">
+              <app-icon name="wallet" [size]="20" />
+            </span>
+            <div>
+              <h2 id="kpi-title" class="text-base leading-[1.35] font-bold tracking-[-0.02em] text-ink">Tổng KPI trong ngày</h2>
+              <p class="mt-0.5 text-[11.5px] leading-[1.55] text-muted">
+                Tự động tính = tổng (số lượng × hệ số × 1.000 đ). Không cần nhập tay.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-[22px] pt-[18px] max-sm:px-4 max-sm:pt-3.5">
+          <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 rounded-[15px] border border-line bg-surface-soft px-4 py-3.5">
+            <div class="min-w-0">
+              <span class="block text-[10.5px] font-semibold tracking-[0.08em] text-muted uppercase">Tổng KPI</span>
+              <div class="num mt-0.5 text-[clamp(26px,2.4vw,32px)] leading-[1.15] font-bold tracking-[-0.035em] whitespace-nowrap text-ink">
+                {{ formatVnd(form().kpi_value) }}
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-0.5 text-right max-sm:items-start max-sm:text-left">
+              @if (form().kpi_value >= 1000000) {
+                <span class="num text-sm font-bold text-accent-strong">{{ formatCompactVnd(form().kpi_value) }}</span>
+              }
+              <span class="text-[11px] text-muted">{{ totalWorks() }} công việc · {{ kpiBreakdown().length }} mục có số lượng</span>
+            </div>
+          </div>
+
+          @if (kpiBreakdown().length > 0) {
+            <ul class="mt-3.5 grid list-none grid-cols-2 gap-x-5 gap-y-1.5 p-0 max-md:grid-cols-1" aria-label="Chi tiết tính KPI">
+              @for (row of kpiBreakdown(); track row.key) {
+                <li class="flex min-w-0 items-baseline justify-between gap-2 border-b border-dashed border-line pb-1.5 text-[11.5px] last:border-b-0">
+                  <span class="min-w-0 truncate text-ink-2">
+                    {{ row.label }}
+                    <span class="num font-semibold text-ink">× {{ row.count }}</span>
+                  </span>
+                  <span class="num flex-none font-semibold whitespace-nowrap text-ink">
+                    {{ formatNumber(row.amount) }} đ
+                  </span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="mt-3.5 rounded-xl border border-dashed border-line-strong px-3.5 py-3 text-center text-xs text-muted">
+              Nhập số lượng công việc ở phía trên để tính Tổng KPI.
+            </p>
+          }
+          <p class="mt-3 flex items-start gap-1.5 text-[11px] leading-[1.5] text-muted">
+            <app-icon class="mt-px" name="info" [size]="14" />
+            <span>
+              Hệ số tính theo nghìn đồng: Lắp PC 28 / 35 / 42 / 49 / 70; BH nhà khách 21; BH showroom 14; Bảo dưỡng 10,5;
+              Test sản phẩm 2,1; Đóng hàng Shopee 0,7; BH đúng hạn 7; Đánh giá Google 5.
+            </span>
+          </p>
+        </div>
+      </section>
+
+      <!-- Ghi chú riêng -->
+      <section class="min-w-0 rounded-card border border-line bg-surface pb-[22px] shadow-card max-sm:pb-4" aria-labelledby="note-title">
+        <div class="flex items-start justify-between gap-3 px-[22px] pt-5 max-sm:px-4 max-sm:pt-4">
+          <div class="flex min-w-0 items-start gap-3">
+            <span class="inline-flex size-10 flex-none items-center justify-center rounded-xl bg-teal-soft text-teal max-sm:size-9 max-sm:rounded-[11px]">
+              <app-icon name="pencil" [size]="19" />
+            </span>
+            <div>
+              <h2 id="note-title" class="text-base leading-[1.35] font-bold tracking-[-0.02em] text-ink">Ghi chú riêng</h2>
+              <p class="mt-0.5 text-[11.5px] leading-[1.55] text-muted">Ghi chú cho ngày này (không bắt buộc), được lưu cùng KPI.</p>
+            </div>
+          </div>
+          <span class="num inline-flex h-[30px] flex-none items-center rounded-full bg-surface-soft px-[11px] text-[11px] font-semibold whitespace-nowrap text-muted max-sm:h-7 max-sm:px-[9px] max-sm:text-[10.5px]">
+            {{ form().note.length }}/500
+          </span>
+        </div>
+
+        <div class="px-[22px] pt-[18px] max-sm:px-4 max-sm:pt-3.5">
+          <label class="sr-only" for="kpi-note">Ghi chú riêng cho ngày</label>
+          <textarea
+            id="kpi-note"
+            class="min-h-[86px] w-full resize-y rounded-[14px] border border-line bg-white px-3.5 py-3 text-[13.5px] leading-[1.55] text-ink transition duration-150 placeholder:text-muted/70 focus:border-accent focus:shadow-[0_0_0_4px_rgba(22,132,95,0.12)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 max-sm:min-h-[78px] max-sm:px-3 max-sm:py-2.5"
+            rows="2"
+            maxlength="500"
+            placeholder="Ví dụ: khách hẹn lại, đơn đặc biệt, lưu ý riêng…"
+            [value]="form().note"
+            (input)="onNoteInput($event)"
+            [disabled]="isBusy() || saving()"
+          ></textarea>
+        </div>
+      </section>
+    </div>
+
+    <!-- Cột tóm tắt & lưu -->
+    <aside
+      class="sticky top-6 flex min-w-0 flex-col gap-3 max-[1280px]:static max-[1280px]:grid max-[1280px]:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] max-[1280px]:items-start max-[860px]:flex max-[860px]:flex-col"
+      aria-label="Tóm tắt và lưu KPI"
+    >
+      <section
+        class="relative overflow-hidden rounded-[22px] border border-white/[0.08] bg-[radial-gradient(280px_200px_at_100%_0%,rgba(200,241,105,0.22),transparent_70%),radial-gradient(240px_220px_at_0%_110%,rgba(39,145,113,0.34),transparent_65%),linear-gradient(150deg,#123a2f_0%,#0c2620_55%,#081d18_100%)] px-5 pt-5 pb-[18px] text-white shadow-[0_24px_42px_-28px_rgba(7,26,21,0.82)] max-sm:rounded-[20px] max-sm:px-4 max-sm:pt-[18px] max-sm:pb-4"
+        aria-labelledby="summary-title"
+      >
+        <span class="pointer-events-none absolute -top-[72px] -right-[66px] size-[180px] rounded-full border border-lime/15" aria-hidden="true"></span>
+        <span class="pointer-events-none absolute -top-[26px] -right-5 size-[100px] rounded-full border border-white/[0.08]" aria-hidden="true"></span>
+
+        <div class="relative z-10">
+          <div class="mb-2.5 flex items-center justify-between gap-2.5">
+            <span class="text-[10.5px] font-bold tracking-[0.12em] text-white/60 uppercase" id="summary-title">Tóm tắt ngày</span>
+            @if (dirty()) {
+              <span class="summary-status summary-status--dirty inline-flex h-[25px] flex-none items-center gap-[5px] rounded-full bg-[rgba(255,193,102,0.17)] px-[9px] text-[10px] font-semibold whitespace-nowrap text-[#ffd08a]">
+                <i class="size-[5px] rounded-full bg-[#f6b04d]"></i>Chưa lưu
+              </span>
+            } @else if (hasSavedRecord()) {
+              <span class="summary-status summary-status--saved inline-flex h-[25px] flex-none items-center gap-[5px] rounded-full bg-lime/16 px-[9px] text-[10px] font-semibold whitespace-nowrap text-[#d7f68f]">
+                <app-icon name="check" [size]="12" />
+                Đã lưu
+              </span>
+            } @else {
+              <span class="summary-status inline-flex h-[25px] flex-none items-center gap-[5px] rounded-full bg-white/[0.09] px-[9px] text-[10px] font-semibold whitespace-nowrap text-white/74">
+                <i class="size-[5px] rounded-full bg-white/55"></i>Chưa nhập
+              </span>
+            }
+          </div>
+
+          <p class="flex items-center gap-1.5 text-xs font-medium text-white/66">
+            <app-icon class="flex-none text-lime opacity-85" name="calendar" [size]="15" />
+            {{ formatLongDate(selectedDate()) }}
+          </p>
+
+          <div class="mt-5 flex flex-col gap-0.5">
+            <span class="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.08em] text-white/50 uppercase">
+              Tổng KPI
+              <span class="rounded-full bg-white/[0.08] px-1.5 py-px text-[8.5px] font-bold tracking-[0.04em] text-lime/90 normal-case">Tự động</span>
+            </span>
+            <div class="num flex items-baseline gap-[5px] text-[clamp(32px,2.9vw,40px)] leading-[1.15] font-bold tracking-[-0.04em] whitespace-nowrap text-white max-sm:text-[36px]">
+              {{ formatCompactVnd(form().kpi_value) }}
+              @if (form().kpi_value < 1000000) {
+                <span class="text-base font-semibold tracking-normal text-white/60">đ</span>
+              }
+            </div>
+            @if (form().kpi_value >= 1000000) {
+              <span class="num text-xs font-medium text-white/58">{{ formatVnd(form().kpi_value) }}</span>
+            }
+          </div>
+
+          <div class="mt-[18px] mb-3.5 h-px bg-[linear-gradient(90deg,rgba(255,255,255,0.15),rgba(255,255,255,0.03))]"></div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="flex min-w-0 flex-col gap-1 rounded-[13px] border border-white/7 bg-white/[0.055] px-2.5 pt-2.5 pb-[9px]">
+              <span class="overflow-hidden text-[9px] font-semibold tracking-[0.035em] text-ellipsis whitespace-nowrap text-white/48 uppercase">Lắp đặt PC</span>
+              <span class="num text-[19px] leading-[1.2] font-bold tracking-[-0.03em] whitespace-nowrap text-white">
+                {{ pcCount() }} <em class="ml-px text-[9.5px] font-medium tracking-normal text-white/50 not-italic">máy</em>
+              </span>
+            </div>
+            <div class="flex min-w-0 flex-col gap-1 rounded-[13px] border border-white/7 bg-white/[0.055] px-2.5 pt-2.5 pb-[9px]">
+              <span class="overflow-hidden text-[9px] font-semibold tracking-[0.035em] text-ellipsis whitespace-nowrap text-white/48 uppercase">Dịch vụ khác</span>
+              <span class="num text-[19px] leading-[1.2] font-bold tracking-[-0.03em] whitespace-nowrap text-white">
+                {{ serviceCount() }} <em class="ml-px text-[9.5px] font-medium tracking-normal text-white/50 not-italic">lượt</em>
+              </span>
+            </div>
+            <div class="flex min-w-0 flex-col gap-1 rounded-[13px] border border-white/7 bg-white/[0.055] px-2.5 pt-2.5 pb-[9px]">
+              <span class="overflow-hidden text-[9px] font-semibold tracking-[0.035em] text-ellipsis whitespace-nowrap text-white/48 uppercase">Tổng cộng</span>
+              <span class="num text-[19px] leading-[1.2] font-bold tracking-[-0.03em] whitespace-nowrap text-white">
+                {{ totalWorks() }} <em class="ml-px text-[9.5px] font-medium tracking-normal text-white/50 not-italic">lượt</em>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="rounded-[18px] border border-line bg-surface p-3.5 shadow-card max-sm:p-3">
+        <button
+          type="button"
+          class="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[13px] border border-transparent bg-pine-900 px-[18px] text-sm leading-none font-semibold whitespace-nowrap text-white shadow-[0_12px_22px_-14px_rgba(12,38,32,0.75)] transition duration-150 hover:enabled:-translate-y-px hover:enabled:bg-pine-800 disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+          (click)="save()"
+          [disabled]="!dirty() || isBusy() || saving()"
+        >
+          <app-icon [name]="saving() ? 'clock' : dirty() ? 'save' : 'check'" [size]="18" />
+          {{
+            saving()
+              ? 'Đang lưu…'
+              : dirty()
+                ? 'Lưu KPI ngày'
+                : hasSavedRecord()
+                  ? 'Đã lưu KPI ngày'
+                  : 'Lưu KPI ngày'
+          }}
+        </button>
+        <div class="mt-2.5 flex min-h-[22px] items-center justify-between gap-2 px-0.5 text-[11.5px] text-muted">
+          @if (dirty()) {
+            <span class="inline-flex items-center gap-1.5 font-semibold text-[#96601a]">
+              <i class="size-1.5 rounded-full bg-amber shadow-[0_0_0_3px_rgba(217,139,31,0.16)]"></i>Có thay đổi chưa lưu
+            </span>
+            <button
+              type="button"
+              class="cursor-pointer border-0 bg-transparent p-0 text-[11.5px] font-semibold text-accent-strong underline underline-offset-[3px] transition hover:enabled:text-pine-900 disabled:cursor-not-allowed disabled:opacity-45"
+              (click)="resetForm()"
+              [disabled]="saving()"
+            >
+              Hoàn tác
+            </button>
+          } @else if (hasSavedRecord()) {
+            <span class="inline-flex items-center gap-1.5 font-semibold text-accent-strong">
+              <app-icon name="check" [size]="13" />
+              Đã lưu{{ savedAtText() ? ' lúc ' + savedAtText() : '' }}
+            </span>
+          } @else {
+            <span class="inline-flex items-center gap-1.5 font-medium">Chưa nhập KPI cho ngày này</span>
+          }
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Thanh lưu nhanh trên mobile -->
+  @if (dirty() && !isBusy()) {
+    <div class="mobile-save-bar fixed inset-x-3 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] z-44 flex items-center justify-between gap-3 rounded-[18px] border border-white/10 bg-pine-900 py-2.5 pr-2.5 pl-4 text-white shadow-[0_20px_44px_-18px_rgba(5,22,17,0.65)] animate-[bar-in_220ms_cubic-bezier(0.2,0.8,0.2,1)] lg:hidden">
+      <div class="flex min-w-0 flex-col gap-px leading-[1.3]">
+        <small class="text-[10px] font-medium text-white/60">Có thay đổi chưa lưu</small>
+        <strong class="num overflow-hidden text-ellipsis whitespace-nowrap text-sm font-bold">{{ formatVnd(form().kpi_value) }}</strong>
+      </div>
+      <button
+        type="button"
+        class="inline-flex h-[42px] flex-none items-center justify-center gap-2 rounded-[13px] border-0 bg-lime px-4 text-[13.5px] leading-none font-semibold whitespace-nowrap text-pine-950 transition duration-150 hover:enabled:bg-[#d5f681] disabled:cursor-not-allowed disabled:opacity-45"
+        (click)="save()"
+        [disabled]="saving()"
+      >
+        <app-icon [name]="saving() ? 'clock' : 'save'" [size]="17" />
+        {{ saving() ? 'Đang lưu…' : 'Lưu KPI' }}
+      </button>
+    </div>
+  }
+</div>

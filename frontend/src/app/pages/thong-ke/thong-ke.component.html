@@ -1,0 +1,495 @@
+<div class="page flex flex-col gap-[18px] animate-[fade-up_320ms_ease_backwards] max-sm:gap-4">
+  <header class="flex flex-wrap items-end justify-between gap-6 max-sm:flex-col max-sm:items-stretch max-sm:gap-4">
+    <div>
+      <span class="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-accent uppercase">
+        <span class="h-0.5 w-[18px] rounded-[2px] bg-current opacity-55"></span>
+        Tổng quan hiệu suất
+      </span>
+      <h1 class="mt-2.5 text-[clamp(28px,2.7vw,38px)] leading-[1.12] font-bold tracking-[-0.035em] text-ink max-sm:text-[27px]">
+        Thống kê <span class="text-accent">theo tháng</span>
+      </h1>
+      <p class="mt-2.5 max-w-[620px] text-sm leading-[1.65] text-muted max-sm:text-[13.5px]">
+        Nhìn nhanh KPI, quãng đường, phí gửi xe và tăng ca trong khoảng thời gian bạn chọn.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5 max-sm:w-full max-sm:flex-nowrap">
+      <a
+        class="inline-flex h-11 items-center justify-center gap-2 rounded-[13px] border border-line-strong bg-surface px-[18px] text-[13.5px] leading-none font-semibold whitespace-nowrap text-ink shadow-[0_1px_2px_rgba(15,35,28,0.04)] transition duration-150 hover:border-[#bccbc0] hover:bg-surface-soft max-sm:flex-1 max-sm:px-3"
+        routerLink="/nhap-lieu"
+      >
+        <app-icon name="route" [size]="17" />
+        Nhập liệu
+      </a>
+      <a
+        class="inline-flex h-11 items-center justify-center gap-2 rounded-[13px] border border-transparent bg-pine-900 px-[18px] text-[13.5px] leading-none font-semibold whitespace-nowrap text-white shadow-[0_12px_22px_-14px_rgba(12,38,32,0.75)] transition duration-150 hover:-translate-y-px hover:bg-pine-800 max-sm:flex-1 max-sm:px-3"
+        routerLink="/nhap-kpi"
+      >
+        <app-icon name="plus" [size]="17" />
+        Nhập KPI
+      </a>
+    </div>
+  </header>
+
+  <!-- Bộ lọc khoảng thời gian -->
+  <section
+    class="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-4 overflow-hidden rounded-card border border-line bg-surface px-4 py-3.5 shadow-card max-sm:gap-3 max-sm:p-3"
+    aria-label="Bộ lọc khoảng thời gian"
+  >
+    <div class="flex items-center gap-2.5 max-sm:w-full max-sm:gap-[7px]">
+      <button
+        type="button"
+        class="inline-flex size-[42px] flex-none items-center justify-center rounded-[13px] border border-line bg-surface text-ink-2 transition duration-150 hover:enabled:border-line-strong hover:enabled:bg-surface-soft hover:enabled:text-ink active:enabled:scale-95 disabled:cursor-not-allowed disabled:opacity-40 max-sm:size-[38px] max-sm:rounded-xl"
+        (click)="previousMonth()"
+        aria-label="Tháng trước"
+        title="Tháng trước"
+      >
+        <app-icon name="chevron-left" [size]="19" />
+      </button>
+
+      <div class="flex items-end gap-2 max-sm:min-w-0 max-sm:flex-1 max-sm:gap-[5px]">
+        <label class="flex flex-col gap-[5px] max-sm:min-w-0 max-sm:flex-1">
+          <span class="pl-1 text-[10px] font-semibold tracking-[0.07em] text-muted uppercase max-[380px]:text-[9px]">Từ ngày</span>
+          <input
+            class="num h-[42px] w-[146px] cursor-pointer rounded-xl border border-transparent bg-surface-soft px-3 text-[13.5px] font-semibold text-ink transition-[background-color,border-color,box-shadow] duration-150 hover:bg-[#eef3ed] focus:border-accent focus:bg-white focus:shadow-[0_0_0_4px_rgba(22,132,95,0.12)] focus:outline-none max-sm:h-10 max-sm:w-full max-sm:min-w-0 max-sm:px-[7px] max-sm:text-xs"
+            type="date"
+            [value]="from()"
+            [attr.max]="to()"
+            (change)="onFromChange($event)"
+          />
+        </label>
+        <span class="inline-flex h-[42px] items-center justify-center text-faint max-sm:hidden" aria-hidden="true">
+          <app-icon name="arrow-right" [size]="16" />
+        </span>
+        <label class="flex flex-col gap-[5px] max-sm:min-w-0 max-sm:flex-1">
+          <span class="pl-1 text-[10px] font-semibold tracking-[0.07em] text-muted uppercase max-[380px]:text-[9px]">Đến ngày</span>
+          <input
+            class="num h-[42px] w-[146px] cursor-pointer rounded-xl border border-transparent bg-surface-soft px-3 text-[13.5px] font-semibold text-ink transition-[background-color,border-color,box-shadow] duration-150 hover:bg-[#eef3ed] focus:border-accent focus:bg-white focus:shadow-[0_0_0_4px_rgba(22,132,95,0.12)] focus:outline-none max-sm:h-10 max-sm:w-full max-sm:min-w-0 max-sm:px-[7px] max-sm:text-xs"
+            type="date"
+            [value]="to()"
+            [attr.min]="from()"
+            (change)="onToChange($event)"
+          />
+        </label>
+      </div>
+
+      <button
+        type="button"
+        class="inline-flex size-[42px] flex-none items-center justify-center rounded-[13px] border border-line bg-surface text-ink-2 transition duration-150 hover:enabled:border-line-strong hover:enabled:bg-surface-soft hover:enabled:text-ink active:enabled:scale-95 disabled:cursor-not-allowed disabled:opacity-40 max-sm:size-[38px] max-sm:rounded-xl"
+        (click)="nextMonth()"
+        aria-label="Tháng sau"
+        title="Tháng sau"
+      >
+        <app-icon name="chevron-right" [size]="19" />
+      </button>
+    </div>
+
+    <div
+      class="ml-auto flex items-center gap-3.5 border-l border-line pl-[22px] max-[1280px]:ml-0 max-[1280px]:w-full max-[1280px]:border-l-0 max-[1280px]:border-t max-[1280px]:border-dashed max-[1280px]:pt-3 max-[1280px]:pl-0 max-sm:pt-2.5"
+    >
+      <div class="flex flex-col gap-0.5 text-right max-[1280px]:text-left">
+        <span class="text-[14.5px] font-bold tracking-[-0.015em] whitespace-nowrap text-ink max-sm:text-[13.5px] max-sm:whitespace-normal">{{ rangeTitle() }}</span>
+        <span class="text-[11px] text-muted max-[1280px]:whitespace-normal max-sm:whitespace-normal">{{ rangeSubtitle() }}</span>
+      </div>
+      <button
+        type="button"
+        class="inline-flex h-9 flex-none items-center justify-center gap-2 rounded-[10px] border border-transparent bg-transparent px-[13px] text-[12.5px] leading-none font-semibold whitespace-nowrap text-ink-2 transition duration-150 hover:enabled:bg-ink/6 hover:enabled:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+        (click)="selectCurrentMonth()"
+        [disabled]="isCurrentMonthSelected()"
+      >
+        <app-icon name="rotate-ccw" [size]="14" />
+        Tháng này
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] animate-[progress-slide_1.05s_linear_infinite] bg-[linear-gradient(90deg,transparent,var(--color-accent),var(--color-lime),transparent)] bg-[length:42%_100%] bg-no-repeat"
+        aria-hidden="true"
+      ></div>
+    }
+  </section>
+
+  @if (loading() && !data()) {
+    <!-- Trạng thái đang tải lần đầu -->
+    <div class="grid grid-cols-6 gap-3 max-[1400px]:grid-cols-3 max-sm:grid-cols-2 max-sm:gap-2.5" aria-hidden="true">
+      @for (item of skeletonCards; track item) {
+        <div class="flex min-h-[148px] flex-col rounded-[20px] border border-line bg-surface px-4 pt-[18px] pb-4 shadow-card">
+          <div class="skeleton h-[11px] w-[46%]"></div>
+          <div class="skeleton mt-[18px] h-7 w-[72%]"></div>
+          <div class="skeleton mt-4 h-2.5 w-[58%]"></div>
+        </div>
+      }
+    </div>
+    <div class="overflow-hidden rounded-card border border-line bg-surface pb-2 shadow-card" aria-hidden="true">
+      <div class="p-5">
+        <div class="skeleton h-4 w-[190px]"></div>
+        <div class="skeleton mt-2.5 h-[11px] w-[280px]"></div>
+      </div>
+      @for (line of [1, 2, 3, 4, 5, 6]; track line) {
+        <div class="flex h-[42px] items-center gap-5 border-t border-line px-5">
+          <div class="skeleton h-3 w-14 flex-none"></div>
+          <div class="skeleton h-3 w-full"></div>
+        </div>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="flex flex-col items-center gap-2 rounded-card border border-line bg-surface px-6 py-11 text-center shadow-card" role="alert">
+      <span class="mb-1 inline-flex size-[52px] items-center justify-center rounded-2xl bg-red-soft text-red">
+        <app-icon name="alert-circle" [size]="24" />
+      </span>
+      <h2 class="text-[17px] font-bold tracking-[-0.02em] text-ink">Chưa tải được số liệu</h2>
+      <p class="mb-2.5 max-w-[420px] text-[13px] text-muted">{{ error() }}</p>
+      <button
+        type="button"
+        class="inline-flex h-11 items-center justify-center gap-2 rounded-[13px] border border-transparent bg-pine-900 px-[18px] text-[13.5px] leading-none font-semibold whitespace-nowrap text-white shadow-[0_12px_22px_-14px_rgba(12,38,32,0.75)] transition duration-150 hover:-translate-y-px hover:bg-pine-800"
+        (click)="retry()"
+      >
+        <app-icon name="rotate-ccw" [size]="16" />
+        Thử lại
+      </button>
+    </div>
+  } @else {
+    <!-- Khối tổng hợp -->
+    <section
+      class="grid grid-cols-6 gap-3 max-[1400px]:grid-cols-3 max-sm:grid-cols-2 max-sm:gap-2.5"
+      aria-label="Tổng hợp trong khoảng thời gian đã chọn"
+    >
+      <article
+        class="stat-card stat-card--hero relative flex min-h-[148px] min-w-0 flex-col overflow-hidden rounded-[20px] border border-white/[0.08] bg-[radial-gradient(240px_170px_at_100%_0%,rgba(200,241,105,0.24),transparent_70%),linear-gradient(150deg,#123a2f_0%,#0c2620_55%,#081d18_100%)] p-4 pb-3.5 shadow-[0_24px_42px_-28px_rgba(7,26,21,0.8)] transition-all duration-[180ms] animate-[fade-up_380ms_ease_both] hover:-translate-y-0.5 hover:border-lime/[0.28] hover:shadow-[0_28px_46px_-26px_rgba(7,26,21,0.78)] max-sm:col-span-2 max-sm:min-h-[140px] max-sm:rounded-[18px] max-sm:p-3.5 max-sm:pb-[13px]"
+      >
+        <span class="pointer-events-none absolute -right-[70px] -bottom-[88px] size-41 rounded-full border border-lime/16" aria-hidden="true"></span>
+        <span class="pointer-events-none absolute -right-2 -bottom-[58px] size-[94px] rounded-full border border-white/9" aria-hidden="true"></span>
+        <div class="relative z-10 flex flex-1 flex-col">
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold tracking-[0.005em] text-white/74">Tổng KPI</span>
+            <span class="inline-flex size-[34px] flex-none items-center justify-center rounded-[11px] bg-lime/16 text-lime">
+              <app-icon name="wallet" [size]="18" />
+            </span>
+          </div>
+          <div class="num flex items-baseline gap-[5px] text-[clamp(20px,1.8vw,27px)] leading-[1.15] font-bold tracking-[-0.035em] whitespace-nowrap text-white max-[1400px]:text-[27px] max-sm:text-[25px] max-[380px]:text-[22px]">
+            {{ formatCompactVnd(summary().kpi) }}
+            @if (summary().kpi < 1000000) {
+              <span class="text-xs font-semibold tracking-normal text-white/60">đ</span>
+            }
+          </div>
+          <div class="mt-auto flex flex-wrap items-center justify-between gap-x-2.5 gap-y-[3px] pt-2.5 text-[11px] leading-[1.45] text-white/58 max-sm:text-[10.5px]">
+            <span class="num">{{ formatVnd(summary().kpi) }}</span>
+            <span class="font-semibold whitespace-nowrap text-[#d7f68f]">{{ kpiDays() }} ngày có KPI</span>
+          </div>
+        </div>
+      </article>
+
+      @for (card of statCards(); track card.tone) {
+        <article
+          class="stat-card group relative flex min-h-[148px] min-w-0 flex-col overflow-hidden rounded-[20px] border border-line bg-surface p-4 pb-3.5 shadow-card transition-all duration-[180ms] animate-[fade-up_380ms_ease_both] hover:-translate-y-0.5 hover:border-[#d2dcd3] hover:shadow-card-md max-sm:min-h-[140px] max-sm:rounded-[18px] max-sm:p-3.5 max-sm:pb-[13px]"
+          [class.max-sm:col-span-2]="card.tone === 'pc'"
+        >
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold tracking-[0.005em] text-ink-2">{{ card.label }}</span>
+            <span class="inline-flex size-[34px] flex-none items-center justify-center rounded-[11px]" [class]="card.iconClass">
+              <app-icon [name]="card.icon" [size]="18" />
+            </span>
+          </div>
+          <div class="num flex items-baseline gap-[5px] text-[clamp(20px,1.8vw,27px)] leading-[1.15] font-bold tracking-[-0.035em] whitespace-nowrap text-ink max-[1400px]:text-[27px] max-sm:text-[25px] max-[380px]:text-[22px]">
+            {{ card.value }}
+            <span class="text-xs font-semibold tracking-normal text-muted">{{ card.unit }}</span>
+          </div>
+          <div class="mt-auto pt-2.5 text-[11px] leading-[1.45] text-muted max-sm:text-[10.5px]">{{ card.foot }}</div>
+        </article>
+      }
+    </section>
+
+    <!-- Bảng chi tiết -->
+    <section
+      class="overflow-hidden rounded-card border border-line bg-surface shadow-card"
+      [class.opacity-55]="isRefreshing()"
+      aria-labelledby="detail-table-title"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-[17px] max-sm:p-3.5">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="inline-flex size-10 flex-none items-center justify-center rounded-xl bg-accent-soft text-accent">
+            <app-icon name="clipboard" [size]="19" />
+          </span>
+          <div>
+            <h2 id="detail-table-title" class="text-base font-bold tracking-[-0.02em] text-ink max-sm:text-[15px]">Bảng chi tiết theo ngày</h2>
+            <p class="mt-0.5 text-[11.5px] text-muted">{{ rangeTitle() }} · {{ totalDays() }} ngày · Dòng tổng cộng ở cuối bảng</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3.5 max-[900px]:hidden" aria-label="Chú thích nhóm cột">
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap text-muted">
+            <i class="inline-block size-2 rounded-[3px] bg-[#e0a54c]"></i>Lắp đặt PC
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap text-muted">
+            <i class="inline-block size-2 rounded-[3px] bg-[#57a184]"></i>Dịch vụ &amp; bảo hành
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap text-muted">
+            <i class="inline-block size-2 rounded-[3px] bg-[#7493d9]"></i>Di chuyển &amp; tăng ca
+          </span>
+        </div>
+      </div>
+
+      <div
+        class="table-scroll max-h-[min(646px,68vh)] overflow-auto border-y border-line overscroll-contain [contain:paint] focus-visible:outline-offset-[-2px] max-sm:max-h-[62vh]"
+        tabindex="0"
+        role="region"
+        aria-label="Bảng chi tiết theo ngày. Cuộn ngang để xem thêm các cột."
+      >
+        <table class="stats-table w-full min-w-[1286px] table-fixed border-separate border-spacing-0 text-xs">
+          <caption class="sr-only">
+            Bảng thống kê chi tiết theo ngày: số lượng lắp đặt PC theo 5 mức giá trị, các loại công việc,
+            tổng KPI, km, gửi xe và tăng ca.
+          </caption>
+          <colgroup>
+            <col class="w-[112px]" />
+            <col class="w-[54px]" />
+            <col class="w-[54px]" />
+            <col class="w-[54px]" />
+            <col class="w-[54px]" />
+            <col class="w-[54px]" />
+            <col class="w-[84px]" />
+            <col class="w-[84px]" />
+            <col class="w-[84px]" />
+            <col class="w-[78px]" />
+            <col class="w-[84px]" />
+            <col class="w-[78px]" />
+            <col class="w-[78px]" />
+            <col class="w-[106px]" />
+            <col class="w-[62px]" />
+            <col class="w-[88px]" />
+            <col class="w-[82px]" />
+          </colgroup>
+
+          <thead>
+            <tr class="h-9">
+              <th
+                rowspan="2"
+                scope="col"
+                class="col-date sticky top-0 left-0 z-[7] h-9 border-r border-b border-line-strong bg-[#e9eee9] py-[5px] pr-2.5 pl-4 text-left align-middle text-[11px] leading-[1.25] font-bold text-ink shadow-[4px_0_12px_-10px_rgba(12,38,32,0.35)] max-sm:pl-3"
+              >
+                Ngày
+              </th>
+              <th
+                colspan="5"
+                scope="colgroup"
+                class="sticky top-0 z-[3] h-9 border-x border-b border-x-[#e8d4b1] border-b-line-strong bg-[#f7ead3] px-1.5 py-[5px] text-center align-middle text-[11px] leading-[1.25] font-bold tracking-[0.01em] text-[#7c5117]"
+              >
+                Lắp đặt PC <span class="ml-1 font-medium opacity-70">theo giá trị đơn</span>
+              </th>
+              @for (col of serviceColumns; track col.key) {
+                <th
+                  rowspan="2"
+                  scope="col"
+                  class="th-service sticky top-0 z-[3] h-9 border-b border-line-strong bg-[#ebf3ed] px-1.5 py-[5px] text-center align-middle text-[11px] leading-[1.25] font-bold text-[#2a4b3d] border-l-[#c3d0c6]"
+                  [class.border-l]="$first"
+                  [title]="col.hint"
+                >
+                  <span class="block">{{ col.label }}</span>
+                </th>
+              }
+              <th
+                rowspan="2"
+                scope="col"
+                class="sticky top-0 z-[3] h-9 border-b border-l border-line-strong border-l-[#c3d0c6] bg-[#f2eee0] px-1.5 py-[5px] text-center align-middle text-[11px] leading-[1.25] font-bold text-[#55481c]"
+                title="Tổng KPI (VNĐ) của ngày"
+              >
+                <span class="block">Tổng</span>
+                <span class="mt-0.5 block text-[8.5px] font-semibold tracking-[0.05em] uppercase opacity-55">VNĐ</span>
+              </th>
+              <th
+                rowspan="2"
+                scope="col"
+                class="sticky top-0 z-[3] h-9 border-b border-l border-line-strong border-l-[#c3d0c6] bg-[#eaf0fa] px-1.5 py-[5px] text-center align-middle text-[11px] leading-[1.25] font-bold text-[#2f4c82]"
+                title="Tổng số km di chuyển trong ngày"
+              >
+                <span class="block">KM</span>
+              </th>
+              <th
+                rowspan="2"
+                scope="col"
+                class="sticky top-0 z-[3] h-9 border-b border-line-strong bg-[#eaf0fa] px-1.5 py-[5px] text-center align-middle text-[11px] leading-[1.25] font-bold text-[#2f4c82]"
+                title="Tổng phí gửi xe / phụ phí trong ngày"
+              >
+                <span class="block">Gửi xe</span>
+                <span class="mt-0.5 block text-[8.5px] font-semibold tracking-[0.05em] uppercase opacity-55">VNĐ</span>
+              </th>
+              <th
+                rowspan="2"
+                scope="col"
+                class="sticky top-0 z-[3] h-9 border-b border-line-strong bg-[#eaf0fa] px-1.5 py-[5px] text-center align-middle text-[11px] leading-[1.25] font-bold text-[#2f4c82]"
+                title="Tăng ca trong ngày (không gắn với chuyến đi)"
+              >
+                <span class="block">Tăng ca</span>
+                <span class="mt-0.5 block text-[8.5px] font-semibold tracking-[0.05em] uppercase opacity-55">phút</span>
+              </th>
+            </tr>
+            <tr class="h-[34px]">
+              @for (col of pcColumns; track col.key) {
+                <th
+                  scope="col"
+                  class="sticky top-9 z-[3] h-[34px] border-b border-x-[#e8d4b1] border-b-[#e8d4b1] bg-[#fcf6ec] px-1.5 py-[5px] text-center align-middle text-[10px] leading-[1.25] font-semibold text-[#855c24]"
+                  [class.border-l]="$first"
+                  [class.border-r]="$last"
+                  [title]="col.hint"
+                >
+                  {{ col.label }}
+                </th>
+              }
+            </tr>
+          </thead>
+
+          <tbody>
+            @if (rows().length === 0) {
+              <tr>
+                <td colspan="17" class="!h-[140px] text-center !text-muted">
+                  <app-icon class="mr-2 align-[-5px]" name="calendar" [size]="22" />
+                  <span>Không có ngày nào trong khoảng thời gian đã chọn.</span>
+                </td>
+              </tr>
+            } @else {
+              @for (row of rows(); track row.date) {
+                <tr class="data-row group h-10" [class.is-today]="isToday(row.date)" [class.is-weekend]="isWeekend(row.date)">
+                  <th
+                    scope="row"
+                    class="col-date sticky left-0 z-[5] h-10 border-r border-b border-r-line-strong border-b-[#edf1ec] pr-[9px] pl-4 text-left shadow-[4px_0_12px_-10px_rgba(12,38,32,0.35)] max-sm:pl-3"
+                  >
+                    <span class="flex items-center justify-between gap-[5px]">
+                      <span class="inline-flex min-w-0 items-center gap-[5px]">
+                        <span class="num text-[12.5px] font-bold tracking-[-0.01em] text-ink" [class.text-accent-strong]="isToday(row.date)">
+                          {{ formatDayMonth(row.date) }}
+                        </span>
+                        @if (isToday(row.date)) {
+                          <span class="inline-flex h-[18px] items-center rounded-md bg-lime px-1.5 text-[9px] font-bold tracking-[0.01em] whitespace-nowrap text-pine-950">Hôm nay</span>
+                        }
+                      </span>
+                      <span
+                        class="text-[10px] font-semibold text-muted"
+                        [class.text-amber]="isWeekend(row.date)"
+                        [class.hidden]="isToday(row.date)"
+                      >
+                        {{ weekdayShort(row.date) }}
+                      </span>
+                    </span>
+                  </th>
+
+                  @for (col of pcColumns; track col.key) {
+                    <td
+                      class="h-10 border-b border-[#edf1ec] px-1.5 text-center border-x-[#e6d3b2]"
+                      [class.border-l]="$first"
+                      [class.border-r]="$last"
+                    >
+                      @if (row[col.key] > 0) {
+                        <span class="num font-semibold text-ink">{{ formatNumber(row[col.key]) }}</span>
+                      } @else {
+                        <span class="text-[15px] leading-none font-medium text-[#c5cfc7]" aria-hidden="true">·</span>
+                        <span class="sr-only">0</span>
+                      }
+                    </td>
+                  }
+
+                  @for (col of serviceColumns; track col.key) {
+                    <td class="h-10 border-b border-[#edf1ec] px-1.5 text-center border-l-[#cfd9d1]" [class.border-l]="$first">
+                      @if (row[col.key] > 0) {
+                        <span class="num font-semibold text-ink">{{ formatNumber(row[col.key]) }}</span>
+                      } @else {
+                        <span class="text-[15px] leading-none font-medium text-[#c5cfc7]" aria-hidden="true">·</span>
+                        <span class="sr-only">0</span>
+                      }
+                    </td>
+                  }
+
+                  <td class="h-10 border-b border-l border-[#edf1ec] border-l-[#cfd9d1] px-1.5 text-right">
+                    @if (row.kpi_value > 0) {
+                      <span class="num font-bold tracking-[-0.01em] text-pine-900">{{ formatNumber(row.kpi_value) }}</span>
+                    } @else {
+                      <span class="text-[15px] leading-none font-medium text-[#c5cfc7]" aria-hidden="true">·</span>
+                      <span class="sr-only">0</span>
+                    }
+                  </td>
+
+                  <td class="h-10 border-b border-[#edf1ec] border-l border-l-[#cfd9d1] px-1.5 text-right">
+                    @if (row.km > 0) {
+                      <span class="num font-semibold text-[#29456f]">{{ formatDecimal(row.km) }}</span>
+                    } @else {
+                      <span class="text-[15px] leading-none font-medium text-[#c5cfc7]" aria-hidden="true">·</span>
+                      <span class="sr-only">0</span>
+                    }
+                  </td>
+                  <td class="h-10 border-b border-[#edf1ec] px-1.5 text-right">
+                    @if (row.extra_fee > 0) {
+                      <span class="num font-semibold text-[#29456f]">{{ formatNumber(row.extra_fee) }}</span>
+                    } @else {
+                      <span class="text-[15px] leading-none font-medium text-[#c5cfc7]" aria-hidden="true">·</span>
+                      <span class="sr-only">0</span>
+                    }
+                  </td>
+                  <td class="h-10 border-b border-[#edf1ec] px-1.5 text-right">
+                    @if (row.overtime_minutes > 0) {
+                      <span class="num font-semibold text-[#29456f]">{{ formatNumber(row.overtime_minutes) }}</span>
+                    } @else {
+                      <span class="text-[15px] leading-none font-medium text-[#c5cfc7]" aria-hidden="true">·</span>
+                      <span class="sr-only">0</span>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+
+          <tfoot>
+            <tr class="total-row">
+              <th
+                scope="row"
+                class="col-date sticky bottom-0 left-0 z-[6] h-[46px] border-t-2 border-r border-[#b8ccbd] bg-[#e2ede4] pr-[9px] pl-4 text-left shadow-[4px_0_12px_-10px_rgba(12,38,32,0.35)] max-sm:pl-3"
+              >
+                <span class="flex flex-col leading-[1.25]">
+                  <span class="text-[11.5px] font-bold tracking-[-0.005em] text-ink">Tổng cộng</span>
+                  <small class="mt-px text-[9.5px] font-medium text-muted">{{ totalDays() }} ngày</small>
+                </span>
+              </th>
+              @for (col of pcColumns; track col.key) {
+                <td
+                  class="sticky bottom-0 z-[4] h-[46px] border-t-2 border-[#b8ccbd] bg-[#eef5e7] px-1.5 text-center font-bold text-ink border-x-[#e6d3b2]"
+                  [class.border-l]="$first"
+                  [class.border-r]="$last"
+                >
+                  {{ formatNumber(totals()[col.key]) }}
+                </td>
+              }
+              @for (col of serviceColumns; track col.key) {
+                <td
+                  class="sticky bottom-0 z-[4] h-[46px] border-t-2 border-[#b8ccbd] bg-[#eaf2eb] px-1.5 text-center font-bold text-ink border-l-[#cfd9d1]"
+                  [class.border-l]="$first"
+                >
+                  {{ formatNumber(totals()[col.key]) }}
+                </td>
+              }
+              <td class="sticky bottom-0 z-[4] h-[46px] border-t-2 border-l border-[#b8ccbd] border-l-[#cfd9d1] bg-[#dfeee2] px-1.5 text-right font-bold text-pine-900">
+                {{ formatNumber(totals().kpi_value) }}
+              </td>
+              <td class="sticky bottom-0 z-[4] h-[46px] border-t-2 border-[#b8ccbd] border-l border-l-[#cfd9d1] bg-[#e5edf7] px-1.5 text-right font-bold text-[#233e68]">
+                {{ formatDecimal(totals().km) }}
+              </td>
+              <td class="sticky bottom-0 z-[4] h-[46px] border-t-2 border-[#b8ccbd] bg-[#e5edf7] px-1.5 text-right font-bold text-[#233e68]">
+                {{ formatNumber(totals().extra_fee) }}
+              </td>
+              <td class="sticky bottom-0 z-[4] h-[46px] border-t-2 border-[#b8ccbd] bg-[#e5edf7] px-1.5 text-right font-bold text-[#233e68]">
+                {{ formatNumber(totals().overtime_minutes) }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-x-[18px] gap-y-2 px-5 py-3 text-[11px] leading-[1.5] text-muted max-sm:px-3.5 max-sm:py-[11px]">
+        <span class="inline-flex items-start gap-1.5">
+          <app-icon class="mt-px flex-none" name="info" [size]="14" />
+          <span>Cột <strong class="font-semibold text-ink-2">Tổng</strong> là tổng KPI (VNĐ) của ngày, tự động tính = Σ (số lượng × hệ số × 1.000 đ). Tăng ca tính theo ngày, không gắn với từng chuyến đi.</span>
+        </span>
+        <span class="inline-flex items-center gap-[5px] font-medium whitespace-nowrap text-accent-strong max-sm:hidden">
+          <app-icon name="arrow-right" [size]="14" />
+          Kéo ngang bảng để xem đủ cột
+        </span>
+      </div>
+    </section>
+  }
+</div>

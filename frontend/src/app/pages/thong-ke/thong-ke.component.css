@@ -1,0 +1,31 @@
+/* Chỉ giữ các trạng thái nền theo dòng của bảng Excel-like — phần còn lại viết bằng utility trong template. */
+
+.stats-table tbody td,
+.stats-table tbody th {
+  background-color: #ffffff;
+  transition: background-color 150ms ease;
+}
+
+.stats-table tbody tr:nth-child(even) > td,
+.stats-table tbody tr:nth-child(even) > th {
+  background-color: #fafbf9;
+}
+
+.stats-table tbody tr:hover > td,
+.stats-table tbody tr:hover > th {
+  background-color: #f1f8ef;
+}
+
+.stats-table tbody tr.is-today > td,
+.stats-table tbody tr.is-today > th {
+  background-color: #f5fae8;
+}
+
+.stats-table tbody tr.is-today:hover > td,
+.stats-table tbody tr.is-today:hover > th {
+  background-color: #eff7dc;
+}
+
+.stats-table tbody tr.is-today th.col-date {
+  box-shadow: inset 3px 0 0 #16845f, 4px 0 12px -10px rgba(12, 38, 32, 0.3);
+}
